@@ -229,7 +229,7 @@ struct HeatmapWidgetView: View {
             // Header
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.date.formatted(.dateTime.month(.wide).day(.twoDigits)))
+                    Text(entry.date.formatted(.dateTime.month(.abbreviated).day()))
                         .font(.title.bold())
                         .foregroundStyle(.white)
                     Text(entry.date.formatted(.dateTime.year()))
