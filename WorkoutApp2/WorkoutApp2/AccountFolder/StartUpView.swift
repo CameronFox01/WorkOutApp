@@ -28,6 +28,8 @@ struct StartUpView: View {
     @State private var selectedInches = 8
     @State private var selectedCentimeters = 173
     
+    @FocusState private var isNameFocused: Bool
+    
     //Color Gradiant
     @EnvironmentObject var gradientSettings: GradientSettings
     
@@ -65,6 +67,11 @@ struct StartUpView: View {
                                 .textInputAutocapitalization(.words)
                                 .autocorrectionDisabled()
                                 .font(.adaptiveTitle2)
+                                .focused($isNameFocused)
+                                .submitLabel(.done)
+                                 .onSubmit {
+                                     isNameFocused = false
+                                 }
                         } header: {
                             Text("Name")
                                 .font(.adaptiveTitle)
@@ -152,9 +159,12 @@ struct StartUpView: View {
                             }
                             
                             // WEIGHT
-                            TextField(weightLabel, text: $weight)
-                                .keyboardType(.decimalPad)
-                                .font(.adaptiveTitle2)
+                            TimeInputField(
+                                timeKeyboard: true,
+                                title: "Weight",
+                                text: $weight,
+                                field: .reps
+                            )
                         } header: {
                             Text("Body Info")
                                 .font(.adaptiveTitle)
@@ -320,6 +330,13 @@ struct StartUpView: View {
                             .font(.largeTitle).bold()
                             .foregroundStyle(.white)
                     }
+                    ToolbarItemGroup(placement: .keyboard) {
+                             Spacer()
+
+                             Button("Done") {
+                                 isNameFocused = false
+                             }
+                         }
                 }
                 .navigationBarTitleDisplayMode(.inline)
                 .onAppear {
