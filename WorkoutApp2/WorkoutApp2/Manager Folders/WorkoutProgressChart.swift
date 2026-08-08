@@ -17,13 +17,35 @@ struct WorkoutProgressChart: View {
 
     // Goal lookup from UserDefaults (as saved in GoalView with key "goal_<workoutName>")
     private var goalValue: Double? {
-        if let str = UserDefaults.standard.string(forKey: "goal_\(workoutName)"),
-           let val = Double(str) {
-            return val
-        }
-        return nil
+        guard let str = UserDefaults.standard.string(forKey: "goal_\(workoutName)") else { return nil }
+        return parseTimeValue(str)
     }
 
+    private func parseTimeValue(_ text: String) -> Double? {
+        if text.contains(":") {
+            let parts = text.split(separator: ":")
+            guard parts.count == 2,
+                  let minutes = Double(parts[0]),
+                  let seconds = Double(parts[1]) else { return nil }
+            return minutes + seconds / 60.0
+        }
+        return Double(text)
+    }
+    
+    private func minutesToTimeString(_ minutes: Double) -> String {
+        let totalSeconds = Int((minutes * 60).rounded())
+        let m = totalSeconds / 60
+        let s = totalSeconds % 60
+        return String(format: "%d:%02d", m, s)
+    }
+
+    private func displayValue(_ value: Double) -> String {
+        if isSportsWorkout || isTimeCardio || isRecovery {
+            return minutesToTimeString(value)
+        }
+        return format(value)
+    }
+    
     // Additional target weight for Body Weight workout from UserDefaults key "userTargetWeight"
     private var targetBodyWeight: Double? {
         guard workoutName == "Body Weight",
@@ -75,65 +97,29 @@ struct WorkoutProgressChart: View {
     }
 
     private var points: [WorkoutDataPoint] {
-        let displayImperial = UnitSystem(rawValue: unitSystemRaw) == .imperial
+        entriesForWorkout.compactMap { entry in
 
-        return entriesForWorkout.compactMap { entry in
-
-            // Sports Section
-            if isSportsWorkout {
-                if let reps = Double(entry.reps) {
-                    return WorkoutDataPoint(date: entry.date, value: reps)
-                }
-                return nil
-            }
-            
-            // DISTANCE CARDIO
-            if isDistanceCardio,
-               let distance = Double(entry.weight) {
-
-                let displayValue: Double = distance
-
-                return WorkoutDataPoint(
-                    date: entry.date,
-                    value: displayValue
-                )
+            if isDistanceCardio {
+                guard let distance = Double(entry.weight) else { return nil }
+                return WorkoutDataPoint(date: entry.date, value: distance)
             }
 
-            // TIME CARDIO
-            if isTimeCardio,
-               let time = Double(entry.reps) {
-
-                return WorkoutDataPoint(
-                    date: entry.date,
-                    value: time
-                )
+            if isSportsWorkout || isTimeCardio || isRecovery {
+                guard let time = parseTimeValue(entry.reps) else { return nil }
+                return WorkoutDataPoint(date: entry.date, value: time)
             }
 
-            // WEIGHT WORKOUTS
-            if (isWeightWorkout || isBodyWeightScale),
-               let weight = Double(entry.weight) {
-
-                let displayValue: Double = displayImperial
-                    ? weight
-                    : weight
-
-                return WorkoutDataPoint(
-                    date: entry.date,
-                    value: displayValue
-                )
+            if isWeightWorkout || isBodyWeightScale {
+                guard let weight = Double(entry.weight) else { return nil }
+                return WorkoutDataPoint(date: entry.date, value: weight)
             }
 
-            // EVERYTHING ELSE → REPS
-            if let reps = Double(entry.reps) {
-                return WorkoutDataPoint(
-                    date: entry.date,
-                    value: reps
-                )
-            }
-
-            return nil
+            // Everything else → reps
+            guard let reps = Double(entry.reps) else { return nil }
+            return WorkoutDataPoint(date: entry.date, value: reps)
         }
     }
+    
     //Color Gradiant
     @EnvironmentObject var gradientSettings: GradientSettings
 
