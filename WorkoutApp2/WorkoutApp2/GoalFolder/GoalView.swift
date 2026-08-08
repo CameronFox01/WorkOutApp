@@ -769,7 +769,7 @@ func pillField(
 ) -> some View {
     HStack(spacing: 8) {
         
-        if text.wrappedValue == "min"{
+        if suffix == "min"{
             TimeInputField(
                 timeKeyboard: true,
                 title: placeholder,
